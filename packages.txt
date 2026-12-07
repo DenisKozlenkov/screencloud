@@ -1,0 +1,15 @@
+# Required packages (Ubuntu 24.04)
+
+sudo apt update
+sudo apt install \
+  python3-gi \
+  gir1.2-glib-2.0 \
+  xdg-desktop-portal-gnome \
+  xclip \
+  libnotify-bin \
+  libglib2.0-bin \
+  dconf-cli
+
+# Not installed by apt:
+# - ScreenCloud 1.5.3 x86_64 AppImage
+#   https://github.com/olav-st/screencloud/releases/tag/v1.5.3

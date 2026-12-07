@@ -1,0 +1,6 @@
+#!/bin/sh
+# Launch the stable extracted copy of ScreenCloud. Running from a fixed path
+# is required for QtSingleApplication's local socket (and therefore for the
+# command-line/global-hotkey IPC) to work reliably across AppImage launches.
+APP_DIR="${SCREENCLOUD_DIR:-$HOME/.local/opt/screencloud-1.5.3}"
+exec "$APP_DIR/AppRun" "$@"

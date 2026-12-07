@@ -1,0 +1,145 @@
+#!/bin/bash
+# Install the ScreenCloud 1.5.3 Wayland hotkey/selection bridge.
+set -euo pipefail
+
+VERSION="1.5.3"
+REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SC_DIR="${SCREENCLOUD_DIR:-$HOME/.local/opt/screencloud-$VERSION}"
+BIN_DIR="$HOME/.local/bin"
+LIB_DIR="$HOME/.local/lib/screencloud"
+APP_DIR="$HOME/.local/share/applications"
+STATE_DIR="$HOME/.local/state/screencloud"
+APPIMAGE="${1:-${SCREENCLOUD_APPIMAGE:-}}"
+
+say() { printf '%s\n' "$*"; }
+die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
+
+if [ -z "$APPIMAGE" ]; then
+    for candidate in \
+        "/opt/screencloud/ScreenCloud-v$VERSION-x86_64.AppImage" \
+        "$HOME/ScreenCloud-v$VERSION-x86_64.AppImage" \
+        "$HOME/Downloads/ScreenCloud-v$VERSION-x86_64.AppImage"
+    do
+        if [ -f "$candidate" ]; then
+            APPIMAGE="$candidate"
+            break
+        fi
+    done
+fi
+
+[ -n "$APPIMAGE" ] || die "ScreenCloud AppImage not found. Pass its path as the first argument."
+[ -f "$APPIMAGE" ] || die "File not found: $APPIMAGE"
+[ -x "$APPIMAGE" ] || die "File is not executable: $APPIMAGE (chmod +x it first)"
+
+missing=0
+for cmd in python3 gsettings gdbus xclip notify-send; do
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+        say "Missing command: $cmd"
+        missing=1
+    fi
+done
+
+if ! python3 - <<'PY' >/dev/null 2>&1
+import gi
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio
+PY
+then
+    say "Missing Python GObject bindings (python3-gi / gir1.2-glib-2.0)."
+    missing=1
+fi
+
+if ! gdbus introspect --session \
+    --dest org.freedesktop.portal.Desktop \
+    --object-path /org/freedesktop/portal/desktop >/dev/null 2>&1; then
+    say "XDG desktop portal is not available. Install xdg-desktop-portal-gnome."
+    missing=1
+fi
+
+if [ "$missing" -ne 0 ]; then
+    say ""
+    say "Install the required packages and run the installer again:"
+    say "  sudo apt update"
+    say "  sudo apt install python3-gi gir1.2-glib-2.0 xdg-desktop-portal-gnome xclip libnotify-bin libglib2.0-bin dconf-cli"
+    exit 1
+fi
+
+BACKUP_DIR="$HOME/screencloud-backup-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$BACKUP_DIR"
+cp -a "$APPIMAGE" "$BACKUP_DIR/" 2>/dev/null || true
+cp -a "$HOME/.config/screencloud/ScreenCloud.conf" "$BACKUP_DIR/" 2>/dev/null || true
+dconf dump /org/gnome/settings-daemon/plugins/media-keys/ > "$BACKUP_DIR/dconf-media-keys.txt" 2>/dev/null || true
+cat > "$BACKUP_DIR/README.txt" <<EOF
+Резервная копия перед установкой ScreenCloud Wayland bridge.
+Дата: $(date '+%Y-%m-%d %H:%M:%S')
+AppImage: $APPIMAGE
+
+Откат:
+  ./uninstall.sh "$BACKUP_DIR"
+или вручную:
+  ~/.local/lib/screencloud/sync-hotkeys.py --remove
+  cp "$BACKUP_DIR/ScreenCloud.conf" ~/.config/screencloud/ScreenCloud.conf
+EOF
+
+say "Backup: $BACKUP_DIR"
+say "Extracting $APPIMAGE -> $SC_DIR"
+
+mkdir -p "$(dirname "$SC_DIR")"
+rm -rf "$SC_DIR"
+TMP_DIR="$(mktemp -d "$HOME/.local/opt/.screencloud-extract.XXXXXX")"
+(
+    cd "$TMP_DIR"
+    "$APPIMAGE" --appimage-extract >/dev/null
+)
+mv "$TMP_DIR/squashfs-root" "$SC_DIR"
+rmdir "$TMP_DIR"
+
+install -d "$BIN_DIR" "$LIB_DIR" "$APP_DIR" "$STATE_DIR"
+install -m 755 "$REPO_DIR/bin/screencloud" "$BIN_DIR/screencloud"
+install -m 755 "$REPO_DIR/bin/screencloud-trigger" "$BIN_DIR/screencloud-trigger"
+install -m 755 "$REPO_DIR/lib/area-portal.py" "$LIB_DIR/area-portal.py"
+install -m 755 "$REPO_DIR/lib/sync-hotkeys.py" "$LIB_DIR/sync-hotkeys.py"
+install -m 644 "$REPO_DIR/README.md" "$LIB_DIR/README.md"
+
+cat > "$APP_DIR/screencloud.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=ScreenCloud
+GenericName=Screenshot sharing tool
+Comment=Capture and share screenshots easily
+Exec=$SC_DIR/AppRun
+Icon=$SC_DIR/screencloud.png
+Terminal=false
+Categories=Graphics;
+StartupNotify=false
+EOF
+chmod 644 "$APP_DIR/screencloud.desktop"
+
+"$LIB_DIR/sync-hotkeys.py"
+
+if [ "${SCREENCLOUD_NO_RESTART:-0}" != "1" ]; then
+    say "Stopping old ScreenCloud instances..."
+    for pattern in \
+        '^/opt/screencloud/.*\.AppImage' \
+        '^/tmp/\.mount_Screen.*/usr/bin/screencloud' \
+        "^$SC_DIR/usr/bin/screencloud"
+    do
+        for pid in $(pgrep -f "$pattern" 2>/dev/null || true); do
+            kill "$pid" 2>/dev/null || true
+        done
+    done
+    sleep 1
+    say "Starting ScreenCloud from $SC_DIR"
+    nohup setsid "$SC_DIR/AppRun" --disable-background-timer >>"$STATE_DIR/screencloud.log" 2>&1 </dev/null &
+    sleep 2
+fi
+
+say ""
+say "Done."
+say "Backup:  $BACKUP_DIR"
+say "Log:     $STATE_DIR/screencloud.log"
+say "Hotkeys: see Settings -> Keyboard -> Custom Shortcuts"
+say "Area:    Ctrl+1 uses the native GNOME area picker."
+say ""
+say "After changing hotkeys in ScreenCloud, run:"
+say "  $LIB_DIR/sync-hotkeys.py"

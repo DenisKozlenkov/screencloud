@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ScreenCloud
+GenericName=Screenshot sharing tool
+Comment=Capture and share screenshots easily
+Exec=@SC_DIR@/AppRun
+Icon=@SC_DIR@/screencloud.png
+Terminal=false
+Categories=Graphics;
+StartupNotify=false
