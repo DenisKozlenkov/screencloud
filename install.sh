@@ -82,6 +82,21 @@ AppImage: $APPIMAGE
 EOF
 
 say "Backup: $BACKUP_DIR"
+
+stop_screencloud() {
+    for pattern in \
+        '^/opt/screencloud/.*\.AppImage' \
+        '^/tmp/\.mount_Screen.*/usr/bin/screencloud' \
+        "^$SC_DIR/usr/bin/screencloud"
+    do
+        for pid in $(pgrep -f "$pattern" 2>/dev/null || true); do
+            kill "$pid" 2>/dev/null || true
+        done
+    done
+    sleep 1
+}
+
+stop_screencloud
 say "Extracting $APPIMAGE -> $SC_DIR"
 
 mkdir -p "$(dirname "$SC_DIR")"
@@ -118,17 +133,6 @@ chmod 644 "$APP_DIR/screencloud.desktop"
 "$LIB_DIR/sync-hotkeys.py"
 
 if [ "${SCREENCLOUD_NO_RESTART:-0}" != "1" ]; then
-    say "Stopping old ScreenCloud instances..."
-    for pattern in \
-        '^/opt/screencloud/.*\.AppImage' \
-        '^/tmp/\.mount_Screen.*/usr/bin/screencloud' \
-        "^$SC_DIR/usr/bin/screencloud"
-    do
-        for pid in $(pgrep -f "$pattern" 2>/dev/null || true); do
-            kill "$pid" 2>/dev/null || true
-        done
-    done
-    sleep 1
     say "Starting ScreenCloud from $SC_DIR"
     nohup setsid "$SC_DIR/AppRun" --disable-background-timer >>"$STATE_DIR/screencloud.log" 2>&1 </dev/null &
     sleep 2
