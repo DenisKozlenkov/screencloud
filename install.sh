@@ -1,10 +1,9 @@
 #!/bin/bash
-# Install the ScreenCloud 1.5.3 Wayland hotkey/selection bridge.
+# Install the ScreenCloud Wayland hotkey/selection bridge (1.5.x / 1.6.x).
 set -euo pipefail
 
-VERSION="1.5.3"
 REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-SC_DIR="${SCREENCLOUD_DIR:-$HOME/.local/opt/screencloud-$VERSION}"
+CURRENT_LINK="$HOME/.local/opt/screencloud"
 BIN_DIR="$HOME/.local/bin"
 LIB_DIR="$HOME/.local/lib/screencloud"
 APP_DIR="$HOME/.local/share/applications"
@@ -17,21 +16,31 @@ say() { printf '%s\n' "$*"; }
 die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
 if [ -z "$APPIMAGE" ]; then
+    candidates=()
     for candidate in \
-        "/opt/screencloud/ScreenCloud-v$VERSION-x86_64.AppImage" \
-        "$HOME/ScreenCloud-v$VERSION-x86_64.AppImage" \
-        "$HOME/Downloads/ScreenCloud-v$VERSION-x86_64.AppImage"
+        /opt/screencloud/ScreenCloud-v*-x86_64.AppImage \
+        "$HOME"/ScreenCloud-v*-x86_64.AppImage \
+        "$HOME"/Downloads/ScreenCloud-v*-x86_64.AppImage
     do
         if [ -f "$candidate" ]; then
-            APPIMAGE="$candidate"
-            break
+            candidates+=("$candidate")
         fi
     done
+    if [ "${#candidates[@]}" -gt 0 ]; then
+        APPIMAGE="$(printf '%s\n' "${candidates[@]}" | sort -V | tail -n 1)"
+    fi
 fi
 
 [ -n "$APPIMAGE" ] || die "ScreenCloud AppImage not found. Pass its path as the first argument."
 [ -f "$APPIMAGE" ] || die "File not found: $APPIMAGE"
 [ -x "$APPIMAGE" ] || die "File is not executable: $APPIMAGE (chmod +x it first)"
+
+VERSION="${SCREENCLOUD_VERSION:-}"
+if [ -z "$VERSION" ]; then
+    VERSION="$(basename "$APPIMAGE" | sed -n 's/^ScreenCloud-v\([0-9][0-9.]*\)-.*/\1/p')"
+fi
+[ -n "$VERSION" ] || die "Cannot detect ScreenCloud version from filename: $APPIMAGE"
+SC_DIR="${SCREENCLOUD_DIR:-$HOME/.local/opt/screencloud-$VERSION}"
 
 missing=0
 for cmd in python3 gsettings gdbus xclip notify-send; do
@@ -62,7 +71,7 @@ if [ "$missing" -ne 0 ]; then
     say ""
     say "Install the required packages and run the installer again:"
     say "  sudo apt update"
-    say "  sudo apt install python3-gi gir1.2-glib-2.0 xdg-desktop-portal-gnome xclip libnotify-bin libglib2.0-bin dconf-cli"
+    say "  sudo apt install python3-gi gir1.2-glib-2.0 xdg-desktop-portal-gnome xclip libnotify-bin libglib2.0-bin libxcb-cursor0 dconf-cli"
     exit 1
 fi
 
@@ -88,8 +97,8 @@ say "Backup: $BACKUP_DIR"
 stop_screencloud() {
     for pattern in \
         '^/opt/screencloud/.*\.AppImage' \
-        '^/tmp/\.mount_Screen.*/usr/bin/screencloud' \
-        "^$SC_DIR/usr/bin/screencloud"
+        '^/tmp/\.mount_Screen.*/usr/(local/)?bin/screencloud' \
+        "^$HOME/\.local/opt/screencloud(-[^/]+)?/usr/(local/)?bin/screencloud"
     do
         for pid in $(pgrep -f "$pattern" 2>/dev/null || true); do
             kill "$pid" 2>/dev/null || true
@@ -110,6 +119,11 @@ TMP_DIR="$(mktemp -d "$HOME/.local/opt/.screencloud-extract.XXXXXX")"
 )
 mv "$TMP_DIR/squashfs-root" "$SC_DIR"
 rmdir "$TMP_DIR"
+
+if [ -L "$CURRENT_LINK" ] || [ -e "$CURRENT_LINK" ]; then
+    rm -rf "$CURRENT_LINK"
+fi
+ln -s "$SC_DIR" "$CURRENT_LINK"
 
 install -d "$BIN_DIR" "$LIB_DIR" "$APP_DIR" "$STATE_DIR" "$EXT_DIR"
 install -m 755 "$REPO_DIR/bin/screencloud" "$BIN_DIR/screencloud"
@@ -146,8 +160,8 @@ Type=Application
 Name=ScreenCloud
 GenericName=Screenshot sharing tool
 Comment=Capture and share screenshots easily
-Exec=$SC_DIR/AppRun --disable-background-timer
-Icon=$SC_DIR/screencloud.png
+Exec=$CURRENT_LINK/AppRun --disable-background-timer
+Icon=$CURRENT_LINK/screencloud.png
 Terminal=false
 Categories=Graphics;
 StartupNotify=false
@@ -158,12 +172,13 @@ chmod 644 "$APP_DIR/screencloud.desktop"
 
 if [ "${SCREENCLOUD_NO_RESTART:-0}" != "1" ]; then
     say "Starting ScreenCloud from $SC_DIR"
-    nohup setsid "$SC_DIR/AppRun" --disable-background-timer >>"$STATE_DIR/screencloud.log" 2>&1 </dev/null &
+    nohup setsid "$CURRENT_LINK/AppRun" --disable-background-timer >>"$STATE_DIR/screencloud.log" 2>&1 </dev/null &
     sleep 2
 fi
 
 say ""
-say "Done."
+say "Done. ScreenCloud $VERSION"
+say "App:     $CURRENT_LINK -> $SC_DIR"
 say "Backup:  $BACKUP_DIR"
 say "Log:     $STATE_DIR/screencloud.log"
 say "Hotkeys: see Settings -> Keyboard -> Custom Shortcuts"

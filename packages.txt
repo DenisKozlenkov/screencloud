@@ -8,8 +8,9 @@ sudo apt install \
   xclip \
   libnotify-bin \
   libglib2.0-bin \
+  libxcb-cursor0 \
   dconf-cli
 
 # Not installed by apt:
-# - ScreenCloud 1.5.3 x86_64 AppImage
-#   https://github.com/olav-st/screencloud/releases/tag/v1.5.3
+# - ScreenCloud 1.6.2 x86_64 AppImage
+#   https://github.com/olav-st/screencloud/releases

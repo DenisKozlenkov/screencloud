@@ -2,8 +2,7 @@
 # Remove the ScreenCloud Wayland bridge.
 set -euo pipefail
 
-VERSION="1.5.3"
-SC_DIR="${SCREENCLOUD_DIR:-$HOME/.local/opt/screencloud-$VERSION}"
+CURRENT_LINK="$HOME/.local/opt/screencloud"
 BIN_DIR="$HOME/.local/bin"
 LIB_DIR="$HOME/.local/lib/screencloud"
 APP_DIR="$HOME/.local/share/applications"
@@ -20,8 +19,8 @@ fi
 
 for pattern in \
     '^/opt/screencloud/.*\.AppImage' \
-    '^/tmp/\.mount_Screen.*/usr/bin/screencloud' \
-    "^$SC_DIR/usr/bin/screencloud"
+    '^/tmp/\.mount_Screen.*/usr/(local/)?bin/screencloud' \
+    "^$HOME/\.local/opt/screencloud(-[^/]+)?/usr/(local/)?bin/screencloud"
 do
     for pid in $(pgrep -f "$pattern" 2>/dev/null || true); do
         kill "$pid" 2>/dev/null || true
@@ -30,8 +29,10 @@ done
 sleep 1
 
 rm -f "$BIN_DIR/screencloud" "$BIN_DIR/screencloud-trigger"
-rm -rf "$LIB_DIR" "$SC_DIR" "$STATE_DIR" "$EXT_DIR"
+rm -rf "$LIB_DIR" "$STATE_DIR" "$EXT_DIR"
 rm -f "$APP_DIR/screencloud.desktop"
+rm -f "$CURRENT_LINK"
+rm -rf "$HOME/.local/opt"/screencloud-*
 
 python3 - "$EXT_UUID" <<'PY'
 import ast

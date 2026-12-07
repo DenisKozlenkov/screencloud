@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Move the XWayland pointer to the real Wayland pointer position.
 
-ScreenCloud 1.5.3 reads QCursor::pos() inside its XWayland process. While the
+ScreenCloud reads QCursor::pos() inside its XWayland process. While the
 physical pointer is over a native Wayland window, that X11 position can be
 stale. A tiny GNOME Shell extension exposes the real position via D-Bus; this
 helper warps the X pointer to it just before ScreenCloud opens its selection

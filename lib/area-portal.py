@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Take an area screenshot through the XDG desktop portal.
 
-ScreenCloud 1.5.3 chooses the screen for its own selection overlay from
+ScreenCloud chooses the screen for its own selection overlay from
 QCursor::pos() inside an XWayland process. On a multi-monitor Wayland desktop
 that position can be stale while the pointer is over a native Wayland window,
 so the overlay sometimes opens on the wrong monitor.
@@ -31,7 +31,7 @@ PORTAL_PATH = "/org/freedesktop/portal/desktop"
 PORTAL_IFACE = "org.freedesktop.portal.Screenshot"
 REQUEST_IFACE = "org.freedesktop.portal.Request"
 SCREENCLOUD_DIR = os.environ.get(
-    "SCREENCLOUD_DIR", os.path.expanduser("~/.local/opt/screencloud-1.5.3")
+    "SCREENCLOUD_DIR", os.path.expanduser("~/.local/opt/screencloud")
 )
 SCREENCLOUD_BIN = os.path.join(SCREENCLOUD_DIR, "AppRun")
 ICON = os.path.join(SCREENCLOUD_DIR, "screencloud.png")

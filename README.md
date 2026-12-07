@@ -1,13 +1,13 @@
-# ScreenCloud 1.5.3: исправление горячих клавиш и выбора монитора в Wayland
+# ScreenCloud 1.5.x / 1.6.x: горячие клавиши и выбор монитора в Wayland
 
-Готовая обвязка для ScreenCloud 1.5.3 AppImage в GNOME/Wayland. Не форк
+Готовая обвязка для ScreenCloud AppImage (проверено на 1.5.3 и 1.6.2) в GNOME/Wayland. Не форк
 ScreenCloud: сам AppImage не изменяется, все исправления устанавливаются в
 домашний каталог пользователя.
 
 ## Что исправляется
 
 1. **Горячие клавиши не работают в Wayland-приложениях.**
-   ScreenCloud 1.5.3 регистрирует их через `XGrabKey` (X11). В Wayland-сессии
+   ScreenCloud 1.5.x/1.6.x регистрирует их через `XGrabKey` (X11). В Wayland-сессии
    клавиши из нативных Wayland-окон до XWayland не доходят. Обвязка переносит
    сочетания в пользовательские shortcuts GNOME (`gsettings`) и вызывает
    ScreenCloud через его локальный IPC.
@@ -15,7 +15,7 @@ ScreenCloud: сам AppImage не изменяется, все исправле�
 2. **AppImage не находит уже запущенный экземпляр.**
    AppImage каждый раз монтируется в новый `/tmp/.mount_XXXX`, поэтому
    `QtSingleApplication` не может передать команду запущенному процессу.
-   AppImage распаковывается в постоянный путь `~/.local/opt/screencloud-1.5.3`.
+   AppImage распаковывается в постоянный путь `~/.local/opt/screencloud`.
 
 3. **`Shift+Alt+1` / `Shift+Alt+3` не срабатывают в GNOME.**
    Для Shift+цифра GTK ждёт символ (`exclam`, `numbersign`), а не цифру.
@@ -33,7 +33,7 @@ ScreenCloud: сам AppImage не изменяется, все исправле�
 ## Требования
 
 Проверено на Ubuntu 24.04, GNOME 46, Wayland, два монитора 1920×1080.
-Нужен установленный ScreenCloud 1.5.3 AppImage (официальный релиз).
+Нужен установленный ScreenCloud AppImage (официальный релиз 1.5.x или 1.6.x).
 
 Пакеты:
 
@@ -46,6 +46,7 @@ sudo apt install \
   xclip \
   libnotify-bin \
   libglib2.0-bin \
+  libxcb-cursor0 \
   dconf-cli
 ```
 
@@ -54,6 +55,7 @@ sudo apt install \
 - `xclip` — копирование изображения в буфер обмена.
 - `libnotify-bin` — уведомления `notify-send`.
 - `libglib2.0-bin` — `gsettings`/`gdbus`.
+- `libxcb-cursor0` — нужен Qt6/xcb в ScreenCloud 1.6.x.
 - `dconf-cli` — резервная копия настроек GNOME (необязательно, но полезно).
 
 `gnome-shell` и `gsettings` уже есть в обычной GNOME-сессии.
@@ -63,20 +65,20 @@ sudo apt install \
 ```bash
 git clone git@github.com:DenisKozlenkov/screencloud.git
 cd screencloud
-./install.sh /opt/screencloud/ScreenCloud-v1.5.3-x86_64.AppImage
+./install.sh ~/Downloads/ScreenCloud-v1.6.2-x86_64.AppImage
 ```
 
 Если AppImage лежит в другом месте, передайте путь первым аргументом.
 Если путь не указан, установщик ищет его в стандартных местах:
 
-- `/opt/screencloud/ScreenCloud-v1.5.3-x86_64.AppImage`
-- `~/ScreenCloud-v1.5.3-x86_64.AppImage`
-- `~/Downloads/ScreenCloud-v1.5.3-x86_64.AppImage`
+- `/opt/screencloud/ScreenCloud-v*-x86_64.AppImage`
+- `~/ScreenCloud-v*-x86_64.AppImage`
+- `~/Downloads/ScreenCloud-v*-x86_64.AppImage`
 
 Установщик:
 
 - делает резервную копию в `~/screencloud-backup-ГГГГММДД-ЧЧММСС/`;
-- распаковывает AppImage в `~/.local/opt/screencloud-1.5.3/`;
+- распаковывает AppImage в `~/.local/opt/screencloud/`;
 - ставит скрипты в `~/.local/bin/` и `~/.local/lib/screencloud/`;
 - создаёт ярлык в меню GNOME;
 - ставит GNOME Shell-расширение `screencloud-pointer@kozlenkov`;
@@ -88,6 +90,16 @@ cd screencloud
 работать и на мониторе с курсором, и с панелью ScreenCloud. До перелогина
 Ctrl+1 всё равно открывает оверлей ScreenCloud с редактором; если он оказался
 не на том мониторе, переключите экран стрелками ←/→ прямо в оверлее.
+
+### Обновление версии
+
+Версия определяется по имени AppImage (`ScreenCloud-v1.6.2-x86_64.AppImage` →
+`1.6.2`). Установщик кладёт её в `~/.local/opt/screencloud-1.6.2/` и обновляет
+симлинк `~/.local/opt/screencloud`. Старая версия остаётся рядом для отката.
+
+```bash
+./install.sh ~/Downloads/ScreenCloud-v1.6.2-x86_64.AppImage
+```
 
 Повторный запуск установщика безопасен: он заменяет свои файлы и записи
 shortcuts, не трогая остальные пользовательские сочетания.
@@ -217,7 +229,7 @@ gdbus introspect --session \
 
 ## Ограничения
 
-- Захват активного окна (`Ctrl+3` / `Shift+Alt+3`) в ScreenCloud 1.5.3
+- Захват активного окна (`Ctrl+3` / `Shift+Alt+3`) в ScreenCloud 1.5.x/1.6.x
   на Wayland может давать чёрный кадр: после запрета GNOME D-Bus вызова
   `ScreenshotWindow` приложение откатывается на старый X11-захват.
 - Pointer bridge (`screencloud-pointer@kozlenkov`) становится активным

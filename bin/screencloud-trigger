@@ -4,9 +4,13 @@
 # use XGrabKey and do not see keys pressed in native Wayland applications.
 set -u
 
-APP_DIR="${SCREENCLOUD_DIR:-$HOME/.local/opt/screencloud-1.5.3}"
+APP_DIR="${SCREENCLOUD_DIR:-$HOME/.local/opt/screencloud}"
 APPRUN="$APP_DIR/AppRun"
-BIN="$APP_DIR/usr/bin/screencloud"
+APP_REAL="$(readlink -f "$APP_DIR" 2>/dev/null || printf '%s' "$APP_DIR")"
+BIN_OLD="$APP_DIR/usr/bin/screencloud"
+BIN_NEW="$APP_DIR/usr/local/bin/screencloud"
+BIN_OLD_REAL="$APP_REAL/usr/bin/screencloud"
+BIN_NEW_REAL="$APP_REAL/usr/local/bin/screencloud"
 LOG_DIR="$HOME/.local/state/screencloud"
 LOG="$LOG_DIR/screencloud.log"
 
@@ -45,12 +49,22 @@ fi
 
 mkdir -p "$LOG_DIR"
 
+is_running() {
+    local bin
+    for bin in "$BIN_OLD" "$BIN_NEW" "$BIN_OLD_REAL" "$BIN_NEW_REAL"; do
+        if pgrep -u "$(id -u)" -f -- "$bin" >/dev/null 2>&1; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 # Start the tray application if it is not running yet. The first hotkey press
 # then both starts ScreenCloud and performs the requested capture.
-if ! pgrep -u "$(id -u)" -f -- "$BIN" >/dev/null 2>&1; then
+if ! is_running; then
     nohup setsid "$APPRUN" >>"$LOG" 2>&1 </dev/null &
     for _ in $(seq 1 80); do
-        if pgrep -u "$(id -u)" -f -- "$BIN" >/dev/null 2>&1; then
+        if is_running; then
             break
         fi
         sleep 0.1
