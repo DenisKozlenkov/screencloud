@@ -24,11 +24,12 @@ if [ ! -x "$APPRUN" ]; then
     exit 1
 fi
 
-# ScreenCloud's own selection overlay can open on the wrong monitor under
-# Wayland because it reads QCursor::pos() from XWayland. Use the compositor's
-# native area picker by default; set SCREENCLOUD_AREA_MODE=screencloud to get
-# the old overlay back.
-if [ "$mode" = "area" ] && [ "${SCREENCLOUD_AREA_MODE:-portal}" = "portal" ]; then
+# ScreenCloud's own selection overlay opens the Save/Edit panel after the
+# selection. That is the default because the editor is part of the normal
+# workflow. Set SCREENCLOUD_AREA_MODE=portal to use the compositor's native
+# area picker instead; it handles multi-monitor more reliably but does not
+# open ScreenCloud's editor.
+if [ "$mode" = "area" ] && [ "${SCREENCLOUD_AREA_MODE:-screencloud}" = "portal" ]; then
     exec "$HOME/.local/lib/screencloud/area-portal.py"
 fi
 
