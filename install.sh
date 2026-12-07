@@ -154,6 +154,19 @@ if uuid not in values:
     subprocess.run(["gsettings", "set", schema, key, repr(values)], check=True)
 PY
 
+# If the shell already knows this UUID (e.g. a reinstall after the first
+# login), enable it immediately. For a brand-new extension the shell only
+# discovers it on session start, so this may fail harmlessly.
+gnome-extensions enable "$EXT_UUID" >/dev/null 2>&1 || true
+sleep 1
+BRIDGE_ACTIVE=0
+if gdbus call --session \
+    --dest org.kozlenkov.ScreenCloud \
+    --object-path /org/kozlenkov/ScreenCloud \
+    --method org.kozlenkov.ScreenCloud.GetPointer >/dev/null 2>&1; then
+    BRIDGE_ACTIVE=1
+fi
+
 cat > "$APP_DIR/screencloud.desktop" <<EOF
 [Desktop Entry]
 Type=Application
@@ -183,12 +196,17 @@ say "Backup:  $BACKUP_DIR"
 say "Log:     $STATE_DIR/screencloud.log"
 say "Hotkeys: see Settings -> Keyboard -> Custom Shortcuts"
 say "Area:    Ctrl+1 always opens ScreenCloud's overlay with the editor."
-say "         After the one-time logout/login the pointer bridge also"
-say "         pins it to the monitor with the real cursor."
-say ""
-say "One-time step: log out and log back in once so GNOME loads"
-say "the screencloud-pointer@kozlenkov extension. After that Ctrl+1"
-say "will open on the monitor with the real cursor and keep the editor."
+if [ "$BRIDGE_ACTIVE" = "1" ]; then
+    say "Pointer bridge: active (Ctrl+1 follows the real cursor monitor)."
+else
+    say "Pointer bridge: installed, but GNOME Shell has not loaded it yet."
+    say "One-time step: log out and log back in once. After that Ctrl+1"
+    say "follows the real cursor monitor and keeps the editor."
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -a ScreenCloud "ScreenCloud" \
+            "Log out and back in once to activate the pointer bridge" >/dev/null 2>&1 || true
+    fi
+fi
 say ""
 say "After changing hotkeys in ScreenCloud, run:"
 say "  $LIB_DIR/sync-hotkeys.py"

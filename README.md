@@ -91,6 +91,42 @@ cd screencloud
 Ctrl+1 всё равно открывает оверлей ScreenCloud с редактором; если он оказался
 не на том мониторе, переключите экран стрелками ←/→ прямо в оверлее.
 
+### Pointer bridge в репозитории
+
+Привязка Ctrl+1 к монитору с курсором — это не настройка ScreenCloud, а
+маленькое GNOME Shell-расширение:
+
+- `gnome-shell-extension/screencloud-pointer@kozlenkov/metadata.json`
+- `gnome-shell-extension/screencloud-pointer@kozlenkov/extension.js`
+- `lib/warp-pointer.py` — переносит XWayland-указатель на реальную позицию.
+
+`install.sh` копирует расширение в
+`~/.local/share/gnome-shell/extensions/screencloud-pointer@kozlenkov/` и
+включает UUID в `org.gnome.shell enabled-extensions`. `uninstall.sh` удаляет
+и файлы, и UUID.
+
+### Почему на новом ПК нужен один logout/login
+
+GNOME Shell сканирует каталог расширений **только при старте сессии**.
+Установка файлов и включение через `gsettings` во время уже запущенной
+сессии не загружает новое расширение — это ограничение GNOME, а не
+установщика. Поэтому:
+
+- первый раз на новом ПК — один раз выйти из сессии и войти снова;
+- после этого расширение уже известно Shell, и повторная
+  установка/обновление обычно подхватывается без logout (установщик вызывает
+  `gnome-extensions enable` и проверяет `GetPointer`);
+- если проверка всё равно говорит «not loaded», нужен ещё один logout/login.
+
+Проверка:
+
+```bash
+gdbus call --session \
+  --dest org.kozlenkov.ScreenCloud \
+  --object-path /org/kozlenkov/ScreenCloud \
+  --method org.kozlenkov.ScreenCloud.GetPointer
+```
+
 ### Обновление версии
 
 Версия определяется по имени AppImage (`ScreenCloud-v1.6.2-x86_64.AppImage` →
