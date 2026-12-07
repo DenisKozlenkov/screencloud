@@ -147,15 +147,19 @@ def request_screenshot(interactive: bool = True) -> str | None:
     return unquote(parsed.path)
 
 
-def copy_image_to_clipboard(path: str) -> None:
+def copy_image_to_clipboard(path: str) -> bool:
     if not shutil.which("xclip"):
-        return
-    subprocess.Popen(
-        ["xclip", "-selection", "clipboard", "-t", "image/png", "-i", path],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        start_new_session=True,
-    )
+        return False
+    try:
+        subprocess.Popen(
+            ["xclip", "-selection", "clipboard", "-t", "image/png", "-i", path],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        return True
+    except OSError:
+        return False
 
 
 def main() -> int:
@@ -168,7 +172,7 @@ def main() -> int:
     show_save_dialog = config_value(parser, "main", "show-save-dialog", "true").lower() == "true"
     uploader = config_value(parser, "main", "current-uploader", "clipboard")
 
-    copy_image_to_clipboard(path)
+    copied = copy_image_to_clipboard(path)
 
     uploaded_url = ""
     if not show_save_dialog and uploader not in ("clipboard", "localfile"):
@@ -190,7 +194,7 @@ def main() -> int:
     body = path
     if uploaded_url:
         body = f"{uploaded_url}\n{path}"
-    else:
+    elif copied:
         body = f"{path}\nСкопировано в буфер обмена"
     notify("Скриншот готов", body)
     return 0
