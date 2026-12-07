@@ -9,6 +9,8 @@ BIN_DIR="$HOME/.local/bin"
 LIB_DIR="$HOME/.local/lib/screencloud"
 APP_DIR="$HOME/.local/share/applications"
 STATE_DIR="$HOME/.local/state/screencloud"
+EXT_DIR="$HOME/.local/share/gnome-shell/extensions/screencloud-pointer@kozlenkov"
+EXT_UUID="screencloud-pointer@kozlenkov"
 APPIMAGE="${1:-${SCREENCLOUD_APPIMAGE:-}}"
 
 say() { printf '%s\n' "$*"; }
@@ -109,12 +111,34 @@ TMP_DIR="$(mktemp -d "$HOME/.local/opt/.screencloud-extract.XXXXXX")"
 mv "$TMP_DIR/squashfs-root" "$SC_DIR"
 rmdir "$TMP_DIR"
 
-install -d "$BIN_DIR" "$LIB_DIR" "$APP_DIR" "$STATE_DIR"
+install -d "$BIN_DIR" "$LIB_DIR" "$APP_DIR" "$STATE_DIR" "$EXT_DIR"
 install -m 755 "$REPO_DIR/bin/screencloud" "$BIN_DIR/screencloud"
 install -m 755 "$REPO_DIR/bin/screencloud-trigger" "$BIN_DIR/screencloud-trigger"
 install -m 755 "$REPO_DIR/lib/area-portal.py" "$LIB_DIR/area-portal.py"
 install -m 755 "$REPO_DIR/lib/sync-hotkeys.py" "$LIB_DIR/sync-hotkeys.py"
+install -m 755 "$REPO_DIR/lib/warp-pointer.py" "$LIB_DIR/warp-pointer.py"
 install -m 644 "$REPO_DIR/README.md" "$LIB_DIR/README.md"
+install -m 644 "$REPO_DIR/gnome-shell-extension/$EXT_UUID/metadata.json" "$EXT_DIR/metadata.json"
+install -m 644 "$REPO_DIR/gnome-shell-extension/$EXT_UUID/extension.js" "$EXT_DIR/extension.js"
+
+# The pointer bridge extension has to be enabled in GNOME. It becomes active
+# after one logout/login (GNOME scans new extension directories at startup).
+python3 - "$EXT_UUID" <<'PY'
+import ast
+import subprocess
+import sys
+
+uuid = sys.argv[1]
+schema, key = "org.gnome.shell", "enabled-extensions"
+out = subprocess.check_output(["gsettings", "get", schema, key], text=True).strip()
+try:
+    values = list(ast.literal_eval(out))
+except Exception:
+    values = []
+if uuid not in values:
+    values.append(uuid)
+    subprocess.run(["gsettings", "set", schema, key, repr(values)], check=True)
+PY
 
 cat > "$APP_DIR/screencloud.desktop" <<EOF
 [Desktop Entry]
@@ -143,7 +167,12 @@ say "Done."
 say "Backup:  $BACKUP_DIR"
 say "Log:     $STATE_DIR/screencloud.log"
 say "Hotkeys: see Settings -> Keyboard -> Custom Shortcuts"
-say "Area:    Ctrl+1 uses the native GNOME area picker."
+say "Area:    Ctrl+1 uses ScreenCloud's overlay with the pointer bridge,"
+say "         or the native GNOME picker until the bridge is loaded."
+say ""
+say "One-time step: log out and log back in once so GNOME loads"
+say "the screencloud-pointer@kozlenkov extension. After that Ctrl+1"
+say "will open on the monitor with the real cursor and keep the editor."
 say ""
 say "After changing hotkeys in ScreenCloud, run:"
 say "  $LIB_DIR/sync-hotkeys.py"

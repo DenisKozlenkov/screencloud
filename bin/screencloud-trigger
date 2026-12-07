@@ -25,12 +25,22 @@ if [ ! -x "$APPRUN" ]; then
 fi
 
 # ScreenCloud's own selection overlay opens the Save/Edit panel after the
-# selection. That is the default because the editor is part of the normal
-# workflow. Set SCREENCLOUD_AREA_MODE=portal to use the compositor's native
-# area picker instead; it handles multi-monitor more reliably but does not
-# open ScreenCloud's editor.
-if [ "$mode" = "area" ] && [ "${SCREENCLOUD_AREA_MODE:-screencloud}" = "portal" ]; then
-    exec "$HOME/.local/lib/screencloud/area-portal.py"
+# selection. To put it on the monitor with the real pointer we ask the small
+# GNOME Shell companion extension for the Wayland pointer position and warp the
+# XWayland pointer to it. If the extension is not loaded yet, fall back to the
+# compositor's native area picker (correct monitor, but no ScreenCloud editor).
+#   SCREENCLOUD_AREA_MODE=auto       - pointer bridge if available, else portal
+#   SCREENCLOUD_AREA_MODE=screencloud - always ScreenCloud overlay
+#   SCREENCLOUD_AREA_MODE=portal      - always native GNOME picker
+area_mode="${SCREENCLOUD_AREA_MODE:-auto}"
+if [ "$mode" = "area" ]; then
+    if [ "$area_mode" = "portal" ]; then
+        exec "$HOME/.local/lib/screencloud/area-portal.py"
+    fi
+    if [ "$area_mode" = "auto" ] && \
+       ! "$HOME/.local/lib/screencloud/warp-pointer.py" --check >/dev/null 2>&1; then
+        exec "$HOME/.local/lib/screencloud/area-portal.py"
+    fi
 fi
 
 mkdir -p "$LOG_DIR"
@@ -48,5 +58,9 @@ if ! pgrep -u "$(id -u)" -f -- "$BIN" >/dev/null 2>&1; then
     # Give QtSingleApplication time to create its local socket.
     sleep 1
 fi
+
+# Make the XWayland pointer match the real Wayland pointer before ScreenCloud
+# reads QCursor::pos(). The helper is a no-op when the extension is not loaded.
+"$HOME/.local/lib/screencloud/warp-pointer.py" >/dev/null 2>&1 || true
 
 exec "$APPRUN" "--$mode"

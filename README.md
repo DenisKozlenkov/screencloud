@@ -21,14 +21,14 @@ ScreenCloud: сам AppImage не изменяется, все исправле�
    Для Shift+цифра GTK ждёт символ (`exclam`, `numbersign`), а не цифру.
    Скрипт синхронизации преобразует такие сочетания правильно.
 
-4. **Ctrl+1 и редактор.**
-   По умолчанию Ctrl+1 использует встроенный оверлей ScreenCloud, чтобы после
-   выделения открылась привычная панель сохранения/редактирования. Если
-   оверлей открывается не на том мониторе, можно переключить Ctrl+1 на
-   **штатный выбор области GNOME** через XDG-портал. Он всегда работает на
-   мониторе с реальным курсором, но не открывает редактор ScreenCloud:
-   скриншот сохраняется в `~/Pictures/Screenshot-N.png`, копируется в буфер
-   обмена и показывается уведомление.
+4. **Ctrl+1 на мониторе с курсором и с редактором.**
+   Встроенный оверлей ScreenCloud читает `QCursor::pos()` внутри XWayland, а
+   на multi-monitor Wayland эта позиция может быть устаревшей. В комплект
+   входит маленькое GNOME Shell-расширение `screencloud-pointer@kozlenkov`:
+   оно отдаёт реальную позицию курсора, а helper перед открытием оверлея
+   переставляет XWayland-указатель на неё. В результате Ctrl+1 открывается
+   на нужном мониторе и после выделения показывает панель
+   сохранения/редактирования ScreenCloud.
 
 ## Требования
 
@@ -79,8 +79,15 @@ cd screencloud
 - распаковывает AppImage в `~/.local/opt/screencloud-1.5.3/`;
 - ставит скрипты в `~/.local/bin/` и `~/.local/lib/screencloud/`;
 - создаёт ярлык в меню GNOME;
+- ставит GNOME Shell-расширение `screencloud-pointer@kozlenkov`;
 - переносит горячие клавиши из `ScreenCloud.conf` в GNOME;
 - перезапускает ScreenCloud из стабильной копии.
+
+**Один раз после установки перелогиньтесь** (logout → login). GNOME сканирует
+новые расширения только при старте сессии. После перелогина Ctrl+1 будет
+работать и на мониторе с курсором, и с панелью ScreenCloud. До перелогина
+Ctrl+1 автоматически использует системный выбор области GNOME: монитор
+правильный, но без редактора ScreenCloud.
 
 Повторный запуск установщика безопасен: он заменяет свои файлы и записи
 shortcuts, не трогая остальные пользовательские сочетания.
@@ -90,7 +97,8 @@ shortcuts, не трогая остальные пользовательские
 Берутся из `~/.config/screencloud/ScreenCloud.conf`. В текущей конфигурации:
 
 - `Ctrl+2` — весь экран;
-- `Ctrl+1` — выделение области (встроенный оверлей ScreenCloud с редактором);
+- `Ctrl+1` — выделение области (оверлей ScreenCloud + панель/редактор;
+  монитор определяется через pointer bridge);
 - `Ctrl+3` — активное окно.
 
 Если в конфиге стоят стандартные `Shift+Alt+1/2/3`, установщик
@@ -115,23 +123,26 @@ capture-multiple-monitors=false
 ~/.local/lib/screencloud/sync-hotkeys.py
 ```
 
-### Переключить Ctrl+1 на системный выбор области GNOME
+### Режимы Ctrl+1
 
-Если встроенный оверлей открывается не на том мониторе, можно использовать
-штатный выбор GNOME. Он работает на мониторе с реальным курсором, но **не
-открывает редактор ScreenCloud**: сохраняет файл в `~/Pictures` и копирует его
-в буфер обмена.
+По умолчанию используется `SCREENCLOUD_AREA_MODE=auto`:
 
-1. Откройте настройки сочетаний GNOME (Settings → Keyboard → Custom
-   Shortcuts) или отредактируйте команду нужного shortcut.
-2. Замените команду
-   `/home/ПОЛЬЗОВАТЕЛЬ/.local/bin/screencloud-trigger area`
-   на
-   `env SCREENCLOUD_AREA_MODE=portal /home/ПОЛЬЗОВАТЕЛЬ/.local/bin/screencloud-trigger area`.
+- если GNOME Shell-расширение pointer bridge загружено — открывается родной
+  оверлей ScreenCloud, указатель предварительно переносится на реальную
+  позицию курсора, после выделения появляется панель/редактор;
+- если расширение ещё не загружено (например, до первого перелогина) —
+  используется системный выбор области GNOME: монитор правильный, но без
+  редактора ScreenCloud.
 
-Вернуть встроенный оверлей с редактором:
-`env SCREENCLOUD_AREA_MODE=screencloud /home/ПОЛЬЗОВАТЕЛЬ/.local/bin/screencloud-trigger area`
-(или просто уберите переменную).
+Принудительные режимы:
+
+```bash
+# Всегда родной оверлей ScreenCloud (редактор есть, монитор может ошибаться)
+env SCREENCLOUD_AREA_MODE=screencloud /home/ПОЛЬЗОВАТЕЛЬ/.local/bin/screencloud-trigger area
+
+# Всегда системный выбор GNOME (монитор правильный, редактора нет)
+env SCREENCLOUD_AREA_MODE=portal /home/ПОЛЬЗОВАТЕЛЬ/.local/bin/screencloud-trigger area
+```
 
 ## Проверка и диагностика
 
@@ -146,6 +157,20 @@ tail -f ~/.local/state/screencloud/screencloud.log
 ```bash
 gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings
 ```
+
+После перелогина проверить pointer bridge:
+
+```bash
+gdbus call --session \
+  --dest org.kozlenkov.ScreenCloud \
+  --object-path /org/kozlenkov/ScreenCloud \
+  --method org.kozlenkov.ScreenCloud.GetPointer
+```
+
+Команда должна вернуть текущие координаты курсора, например `(2200, 200)`.
+Если возвращается ошибка `ServiceUnknown`, расширение ещё не загружено —
+нужен logout/login. До этого Ctrl+1 работает в режиме портала (без
+редактора).
 
 Если после Ctrl+1 не появляется панель **Save Screenshot**, проверьте
 настройку:
@@ -198,11 +223,11 @@ gdbus introspect --session \
 - Захват активного окна (`Ctrl+3` / `Shift+Alt+3`) в ScreenCloud 1.5.3
   на Wayland может давать чёрный кадр: после запрета GNOME D-Bus вызова
   `ScreenshotWindow` приложение откатывается на старый X11-захват.
-- По умолчанию Ctrl+1 использует встроенный оверлей ScreenCloud, поэтому
-  после выделения открывается панель сохранения/редактирования. Если оверлей
-  ошибается с монитором, включите `SCREENCLOUD_AREA_MODE=portal`: выбор
-  области будет корректным на multi-monitor, но без редактора ScreenCloud.
-  В этом режиме скриншот сохраняется в `~/Pictures` и копируется в буфер.
+- Pointer bridge (`screencloud-pointer@kozlenkov`) становится активным
+  только после одного logout/login. До этого Ctrl+1 автоматически использует
+  системный выбор GNOME: монитор правильный, но без редактора ScreenCloud.
+  Принудительно включить старый оверлей можно через
+  `SCREENCLOUD_AREA_MODE=screencloud`.
 
 ## Как это работает
 

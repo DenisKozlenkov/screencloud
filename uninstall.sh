@@ -8,6 +8,8 @@ BIN_DIR="$HOME/.local/bin"
 LIB_DIR="$HOME/.local/lib/screencloud"
 APP_DIR="$HOME/.local/share/applications"
 STATE_DIR="$HOME/.local/state/screencloud"
+EXT_DIR="$HOME/.local/share/gnome-shell/extensions/screencloud-pointer@kozlenkov"
+EXT_UUID="screencloud-pointer@kozlenkov"
 BACKUP_DIR="${1:-}"
 
 say() { printf '%s\n' "$*"; }
@@ -28,8 +30,23 @@ done
 sleep 1
 
 rm -f "$BIN_DIR/screencloud" "$BIN_DIR/screencloud-trigger"
-rm -rf "$LIB_DIR" "$SC_DIR" "$STATE_DIR"
+rm -rf "$LIB_DIR" "$SC_DIR" "$STATE_DIR" "$EXT_DIR"
 rm -f "$APP_DIR/screencloud.desktop"
+
+python3 - "$EXT_UUID" <<'PY'
+import ast
+import subprocess
+import sys
+
+uuid = sys.argv[1]
+schema, key = "org.gnome.shell", "enabled-extensions"
+out = subprocess.check_output(["gsettings", "get", schema, key], text=True).strip()
+try:
+    values = [value for value in ast.literal_eval(out) if value != uuid]
+except Exception:
+    values = []
+subprocess.run(["gsettings", "set", schema, key, repr(values)], check=False)
+PY
 
 if [ -n "$BACKUP_DIR" ] && [ -f "$BACKUP_DIR/ScreenCloud.conf" ]; then
     mkdir -p "$HOME/.config/screencloud"
