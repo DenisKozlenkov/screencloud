@@ -29,10 +29,10 @@ fi
 # GNOME Shell companion extension for the Wayland pointer position and warp the
 # XWayland pointer to it. If the extension is not loaded yet, fall back to the
 # compositor's native area picker (correct monitor, but no ScreenCloud editor).
-#   SCREENCLOUD_AREA_MODE=auto       - pointer bridge if available, else portal
-#   SCREENCLOUD_AREA_MODE=screencloud - always ScreenCloud overlay
-#   SCREENCLOUD_AREA_MODE=portal      - always native GNOME picker
-area_mode="${SCREENCLOUD_AREA_MODE:-auto}"
+#   SCREENCLOUD_AREA_MODE=screencloud - always ScreenCloud overlay (editor)
+#   SCREENCLOUD_AREA_MODE=auto        - pointer bridge if available, else portal
+#   SCREENCLOUD_AREA_MODE=portal      - always native GNOME picker (no editor)
+area_mode="${SCREENCLOUD_AREA_MODE:-screencloud}"
 if [ "$mode" = "area" ]; then
     if [ "$area_mode" = "portal" ]; then
         exec "$HOME/.local/lib/screencloud/area-portal.py"
