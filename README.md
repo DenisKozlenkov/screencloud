@@ -135,6 +135,25 @@ tail -f ~/.local/state/screencloud/screencloud.log
 gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings
 ```
 
+Если после Ctrl+1 не появляется панель **Save Screenshot**, проверьте
+настройку:
+
+```bash
+grep show-save-dialog ~/.config/screencloud/ScreenCloud.conf
+```
+
+Должно быть `show-save-dialog=true`. Если стоит `false`, ScreenCloud
+отправляет снимок сразу в `current-uploader` (например, на FTP) и панель не
+показывает. Вернуть панель:
+
+```bash
+sed -i 's/^show-save-dialog=false/show-save-dialog=true/' \
+  ~/.config/screencloud/ScreenCloud.conf
+```
+
+В открывшейся панели нажмите на превью с подписью **Click to edit**, чтобы
+открыть редактор аннотаций ScreenCloud.
+
 Если после нажатия Ctrl+1 не появляется встроенный оверлей ScreenCloud,
 проверьте лог приложения. Если вы включили режим портала
 (`SCREENCLOUD_AREA_MODE=portal`) и системный выбор области не появился,
