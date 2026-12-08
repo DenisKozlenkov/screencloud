@@ -137,6 +137,27 @@ install -m 644 "$REPO_DIR/README.md" "$LIB_DIR/README.md"
 install -m 644 "$REPO_DIR/gnome-shell-extension/$EXT_UUID/metadata.json" "$EXT_DIR/metadata.json"
 install -m 644 "$REPO_DIR/gnome-shell-extension/$EXT_UUID/extension.js" "$EXT_DIR/extension.js"
 
+# Make the extension acceptable on the GNOME Shell version that is actually
+# running on this machine, even if the repo metadata does not list it yet.
+SHELL_MAJOR="$(gnome-shell --version 2>/dev/null | awk '{print $3}' | cut -d. -f1)"
+if [ -n "$SHELL_MAJOR" ]; then
+    python3 - "$EXT_DIR/metadata.json" "$SHELL_MAJOR" <<'PY'
+import json
+import sys
+
+path, version = sys.argv[1], sys.argv[2]
+with open(path, encoding="utf-8") as handle:
+    data = json.load(handle)
+versions = data.get("shell-version", [])
+if version not in versions:
+    versions.append(version)
+data["shell-version"] = versions
+with open(path, "w", encoding="utf-8") as handle:
+    json.dump(data, handle, ensure_ascii=False, indent=2)
+    handle.write("\n")
+PY
+fi
+
 # The pointer bridge extension has to be enabled in GNOME. It becomes active
 # after one logout/login (GNOME scans new extension directories at startup).
 python3 - "$EXT_UUID" <<'PY'
