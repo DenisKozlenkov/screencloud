@@ -3,7 +3,7 @@ import Gio from 'gi://Gio';
 
 const IFACE = `
 <node>
-  <interface name="org.kozlenkov.ScreenCloud">
+  <interface name="org.screencloud.Pointer">
     <method name="GetPointer">
       <arg type="i" direction="out" name="x"/>
       <arg type="i" direction="out" name="y"/>
@@ -14,10 +14,10 @@ const IFACE = `
 export default class ScreenCloudPointerExtension extends Extension {
     enable() {
         this._dbus = Gio.DBusExportedObject.wrapJSObject(IFACE, this);
-        this._dbus.export(Gio.DBus.session, '/org/kozlenkov/ScreenCloud');
+        this._dbus.export(Gio.DBus.session, '/org/screencloud/Pointer');
         this._nameId = Gio.bus_own_name_on_connection(
             Gio.DBus.session,
-            'org.kozlenkov.ScreenCloud',
+            'org.screencloud.Pointer',
             Gio.BusNameOwnerFlags.NONE,
             null,
             null

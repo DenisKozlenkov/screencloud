@@ -1,7 +1,7 @@
 {
   "name": "ScreenCloud Pointer Bridge",
   "description": "Exposes the real Wayland pointer position to the ScreenCloud hotkey helper.",
-  "uuid": "screencloud-pointer@kozlenkov",
+  "uuid": "screencloud-pointer@local",
   "shell-version": [
     "45",
     "46",

@@ -24,7 +24,7 @@ ScreenCloud: сам AppImage не изменяется, все исправле�
 4. **Ctrl+1 на мониторе с курсором и с редактором.**
    Встроенный оверлей ScreenCloud читает `QCursor::pos()` внутри XWayland, а
    на multi-monitor Wayland эта позиция может быть устаревшей. В комплект
-   входит маленькое GNOME Shell-расширение `screencloud-pointer@kozlenkov`:
+   входит маленькое GNOME Shell-расширение `screencloud-pointer@local`:
    оно отдаёт реальную позицию курсора, а helper перед открытием оверлея
    переставляет XWayland-указатель на неё. В результате Ctrl+1 открывается
    на нужном мониторе и после выделения показывает панель
@@ -83,7 +83,7 @@ cd screencloud
 - распаковывает AppImage в `~/.local/opt/screencloud/`;
 - ставит скрипты в `~/.local/bin/` и `~/.local/lib/screencloud/`;
 - создаёт ярлык в меню GNOME;
-- ставит GNOME Shell-расширение `screencloud-pointer@kozlenkov`;
+- ставит GNOME Shell-расширение `screencloud-pointer@local`;
 - переносит горячие клавиши из `ScreenCloud.conf` в GNOME;
 - перезапускает ScreenCloud из стабильной копии.
 
@@ -98,12 +98,12 @@ Ctrl+1 всё равно открывает оверлей ScreenCloud с ред
 Привязка Ctrl+1 к монитору с курсором — это не настройка ScreenCloud, а
 маленькое GNOME Shell-расширение:
 
-- `gnome-shell-extension/screencloud-pointer@kozlenkov/metadata.json`
-- `gnome-shell-extension/screencloud-pointer@kozlenkov/extension.js`
+- `gnome-shell-extension/screencloud-pointer@local/metadata.json`
+- `gnome-shell-extension/screencloud-pointer@local/extension.js`
 - `lib/warp-pointer.py` — переносит XWayland-указатель на реальную позицию.
 
 `install.sh` копирует расширение в
-`${XDG_DATA_HOME:-~/.local/share}/gnome-shell/extensions/screencloud-pointer@kozlenkov/`
+`${XDG_DATA_HOME:-~/.local/share}/gnome-shell/extensions/screencloud-pointer@local/`
 и включает UUID в `org.gnome.shell enabled-extensions`. `uninstall.sh` удаляет
 и файлы, и UUID.
 
@@ -135,9 +135,9 @@ GNOME Shell сканирует каталог расширений **тольк�
 
 ```bash
 gdbus call --session \
-  --dest org.kozlenkov.ScreenCloud \
-  --object-path /org/kozlenkov/ScreenCloud \
-  --method org.kozlenkov.ScreenCloud.GetPointer
+  --dest org.screencloud.Pointer \
+  --object-path /org/screencloud/Pointer \
+  --method org.screencloud.Pointer.GetPointer
 ```
 
 ### Обновление версии
@@ -219,9 +219,9 @@ gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings
 
 ```bash
 gdbus call --session \
-  --dest org.kozlenkov.ScreenCloud \
-  --object-path /org/kozlenkov/ScreenCloud \
-  --method org.kozlenkov.ScreenCloud.GetPointer
+  --dest org.screencloud.Pointer \
+  --object-path /org/screencloud/Pointer \
+  --method org.screencloud.Pointer.GetPointer
 ```
 
 Команда должна вернуть текущие координаты курсора, например `(2200, 200)`.
@@ -281,7 +281,7 @@ gdbus introspect --session \
 - Захват активного окна (`Ctrl+3` / `Shift+Alt+3`) в ScreenCloud 1.5.x/1.6.x
   на Wayland может давать чёрный кадр: после запрета GNOME D-Bus вызова
   `ScreenshotWindow` приложение откатывается на старый X11-захват.
-- Pointer bridge (`screencloud-pointer@kozlenkov`) становится активным
+- Pointer bridge (`screencloud-pointer@local`) становится активным
   только после одного logout/login. До этого Ctrl+1 всё равно открывает
   оверлей ScreenCloud с редактором, но монитор может определяться по
   устаревшей XWayland-позиции. Переключить экран в оверлее можно стрелками

@@ -10,8 +10,8 @@ DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 APP_DIR="$DATA_HOME/applications"
 STATE_DIR="$STATE_HOME/screencloud"
-EXT_DIR="$DATA_HOME/gnome-shell/extensions/screencloud-pointer@kozlenkov"
-EXT_UUID="screencloud-pointer@kozlenkov"
+EXT_DIR="$DATA_HOME/gnome-shell/extensions/screencloud-pointer@local"
+EXT_UUID="screencloud-pointer@local"
 APPIMAGE="${1:-${SCREENCLOUD_APPIMAGE:-}}"
 
 say() { printf '%s\n' "$*"; }
@@ -184,9 +184,9 @@ gnome-extensions enable "$EXT_UUID" >/dev/null 2>&1 || true
 sleep 1
 BRIDGE_ACTIVE=0
 if gdbus call --session \
-    --dest org.kozlenkov.ScreenCloud \
-    --object-path /org/kozlenkov/ScreenCloud \
-    --method org.kozlenkov.ScreenCloud.GetPointer >/dev/null 2>&1; then
+    --dest org.screencloud.Pointer \
+    --object-path /org/screencloud/Pointer \
+    --method org.screencloud.Pointer.GetPointer >/dev/null 2>&1; then
     BRIDGE_ACTIVE=1
 fi
 

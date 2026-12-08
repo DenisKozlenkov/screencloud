@@ -9,8 +9,8 @@ DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 APP_DIR="$DATA_HOME/applications"
 STATE_DIR="$STATE_HOME/screencloud"
-EXT_DIR="$DATA_HOME/gnome-shell/extensions/screencloud-pointer@kozlenkov"
-EXT_UUID="screencloud-pointer@kozlenkov"
+EXT_DIR="$DATA_HOME/gnome-shell/extensions/screencloud-pointer@local"
+EXT_UUID="screencloud-pointer@local"
 BACKUP_DIR="${1:-}"
 
 say() { printf '%s\n' "$*"; }

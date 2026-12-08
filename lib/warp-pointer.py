@@ -18,12 +18,13 @@ import re
 import subprocess
 import sys
 
-BUS_NAME = "org.kozlenkov.ScreenCloud"
-OBJECT_PATH = "/org/kozlenkov/ScreenCloud"
-IFACE = "org.kozlenkov.ScreenCloud"
+BUS_NAME = "org.screencloud.Pointer"
+OBJECT_PATH = "/org/screencloud/Pointer"
+IFACE = "org.screencloud.Pointer"
 
 
-def get_pointer() -> tuple[int, int] | None:
+def candidate_services() -> list[str]:
+    candidates = [BUS_NAME]
     try:
         out = subprocess.run(
             [
@@ -31,11 +32,11 @@ def get_pointer() -> tuple[int, int] | None:
                 "call",
                 "--session",
                 "--dest",
-                BUS_NAME,
+                "org.freedesktop.DBus",
                 "--object-path",
-                OBJECT_PATH,
+                "/org/freedesktop/DBus",
                 "--method",
-                f"{IFACE}.GetPointer",
+                "org.freedesktop.DBus.ListNames",
             ],
             text=True,
             stdout=subprocess.PIPE,
@@ -44,11 +45,43 @@ def get_pointer() -> tuple[int, int] | None:
             check=False,
         ).stdout
     except (OSError, subprocess.TimeoutExpired):
-        return None
-    match = re.search(r"\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)", out)
-    if not match:
-        return None
-    return int(match.group(1)), int(match.group(2))
+        out = ""
+    for name in re.findall(r"'([^']+)'", out):
+        # Transitional fallback for an already loaded older pointer bridge.
+        if name.endswith(".ScreenCloud") and name not in candidates:
+            candidates.append(name)
+    return candidates
+
+
+def get_pointer() -> tuple[int, int] | None:
+    for name in candidate_services():
+        interface = name
+        object_path = "/" + name.replace(".", "/")
+        try:
+            out = subprocess.run(
+                [
+                    "gdbus",
+                    "call",
+                    "--session",
+                    "--dest",
+                    name,
+                    "--object-path",
+                    object_path,
+                    "--method",
+                    f"{interface}.GetPointer",
+                ],
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                timeout=2,
+                check=False,
+            ).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        match = re.search(r"\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)", out)
+        if match:
+            return int(match.group(1)), int(match.group(2))
+    return None
 
 
 def warp(x: int, y: int) -> bool:
