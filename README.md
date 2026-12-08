@@ -101,9 +101,20 @@ Ctrl+1 всё равно открывает оверлей ScreenCloud с ред
 - `lib/warp-pointer.py` — переносит XWayland-указатель на реальную позицию.
 
 `install.sh` копирует расширение в
-`~/.local/share/gnome-shell/extensions/screencloud-pointer@kozlenkov/` и
-включает UUID в `org.gnome.shell enabled-extensions`. `uninstall.sh` удаляет
+`${XDG_DATA_HOME:-~/.local/share}/gnome-shell/extensions/screencloud-pointer@kozlenkov/`
+и включает UUID в `org.gnome.shell enabled-extensions`. `uninstall.sh` удаляет
 и файлы, и UUID.
+
+Установщик учитывает XDG-каталоги:
+
+- `XDG_DATA_HOME` (по умолчанию `~/.local/share`) — расширение GNOME Shell и
+  ярлык приложения;
+- `XDG_STATE_HOME` (по умолчанию `~/.local/state`) — логи и резервные копии
+  горячих клавиш;
+- `XDG_CONFIG_HOME` (по умолчанию `~/.config`) — `ScreenCloud.conf`.
+
+Это важно на ПК, где `XDG_DATA_HOME` отличается от `~/.local/share`: раньше
+расширение могло попасть не в тот каталог, который сканирует GNOME Shell.
 
 ### Почему на новом ПК нужен один logout/login
 

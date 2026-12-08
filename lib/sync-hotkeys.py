@@ -26,7 +26,10 @@ MEDIA_KEYS_SCHEMA = "org.gnome.settings-daemon.plugins.media-keys"
 CUSTOM_SCHEMA = MEDIA_KEYS_SCHEMA + ".custom-keybinding"
 BASE_PATH = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/"
 TRIGGER = os.path.expanduser("~/.local/bin/screencloud-trigger")
-STATE_DIR = os.path.expanduser("~/.local/state/screencloud")
+STATE_DIR = os.path.join(
+    os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")),
+    "screencloud",
+)
 
 # key in ScreenCloud.conf -> (path suffix, GNOME name, trigger mode)
 SHORTCUTS = [
